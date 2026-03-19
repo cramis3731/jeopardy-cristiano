@@ -1,0 +1,2042 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Jeopardy Cristiano</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        @import url('https://fonts.googleapis.com/css2?family=Rubik:wght@400;700;900&display=swap');
+
+        :root {
+            --primary-blue: #060ce9;
+            --secondary-blue: #0000aa;
+            --gold: #ffcc00;
+            --dark-gold: #d4aa00;
+            --dark-bg: #0a0a0a;
+            --border-color: #ffffff;
+        }
+
+        body {
+            font-family: 'Rubik', 'Arial', sans-serif;
+            background: linear-gradient(135deg, #000428 0%, #004e92 100%);
+            color: white;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+        
+        h1 {
+            color: var(--gold);
+            font-size: clamp(2rem, 5vw, 4rem);
+            font-weight: 900;
+            text-shadow: 0 0 20px rgba(255, 204, 0, 0.5),
+                         0 0 40px rgba(255, 204, 0, 0.3),
+                         2px 2px 4px rgba(0, 0, 0, 0.8);
+            margin-bottom: 30px;
+            letter-spacing: 4px;
+            animation: glow 2s ease-in-out infinite alternate;
+            text-align: center;
+        }
+
+        @keyframes glow {
+            from { text-shadow: 0 0 20px rgba(255, 204, 0, 0.5), 0 0 40px rgba(255, 204, 0, 0.3), 2px 2px 4px rgba(0, 0, 0, 0.8); }
+            to { text-shadow: 0 0 30px rgba(255, 204, 0, 0.8), 0 0 60px rgba(255, 204, 0, 0.5), 2px 2px 4px rgba(0, 0, 0, 0.8); }
+        }
+        
+        .game-board {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 12px;
+            width: 100%;
+            max-width: 1200px;
+            margin-bottom: 30px;
+            perspective: 1000px;
+        }
+
+        @media (max-width: 768px) {
+            .game-board {
+                gap: 8px;
+            }
+        }
+        
+        .category {
+            background: linear-gradient(145deg, var(--primary-blue), var(--secondary-blue));
+            color: var(--gold);
+            font-weight: 700;
+            text-align: center;
+            padding: 15px 10px;
+            min-height: 80px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            border: 3px solid var(--gold);
+            text-transform: uppercase;
+            font-size: clamp(0.7rem, 1.2vw, 1rem);
+            border-radius: 8px;
+            box-shadow: 0 8px 16px rgba(0, 0, 0, 0.4),
+                        inset 0 1px 0 rgba(255, 255, 255, 0.2);
+            letter-spacing: 1px;
+        }
+        
+        .question {
+            background: linear-gradient(145deg, var(--primary-blue), var(--secondary-blue));
+            color: var(--gold);
+            font-size: clamp(1.2rem, 2.5vw, 2rem);
+            font-weight: 700;
+            text-align: center;
+            padding: 15px;
+            min-height: 80px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            border: 3px solid var(--gold);
+            border-radius: 8px;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 8px 16px rgba(0, 0, 0, 0.4),
+                        inset 0 1px 0 rgba(255, 255, 255, 0.2);
+            transform-style: preserve-3d;
+        }
+
+        .question::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: linear-gradient(45deg, transparent, rgba(255, 255, 255, 0.1), transparent);
+            transform: rotate(45deg);
+            transition: all 0.5s;
+        }
+
+        .question:hover::before {
+            left: 100%;
+        }
+        
+        .question:hover {
+            transform: translateY(-5px) scale(1.05);
+            box-shadow: 0 12px 24px rgba(255, 204, 0, 0.3),
+                        0 0 40px rgba(255, 204, 0, 0.2),
+                        inset 0 1px 0 rgba(255, 255, 255, 0.3);
+            border-color: #ffe066;
+        }
+
+        .question:active {
+            transform: translateY(-2px) scale(1.02);
+        }
+        
+        .question.answered {
+            background: linear-gradient(145deg, #1a1a2e, #16213e);
+            color: #555;
+            border-color: #444;
+            cursor: not-allowed;
+            box-shadow: inset 0 4px 8px rgba(0, 0, 0, 0.5);
+            transform: scale(0.98);
+        }
+
+        .question.answered:hover {
+            transform: scale(0.98);
+            box-shadow: inset 0 4px 8px rgba(0, 0, 0, 0.5);
+        }
+        
+        .daily-double {
+            position: relative;
+            animation: pulse 2s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { box-shadow: 0 8px 16px rgba(0, 0, 0, 0.4), 0 0 0 0 rgba(255, 204, 0, 0.7); }
+            50% { box-shadow: 0 8px 16px rgba(0, 0, 0, 0.4), 0 0 0 10px rgba(255, 204, 0, 0); }
+        }
+        
+        .daily-double-reveal {
+            display: none;
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, var(--gold) 0%, var(--dark-gold) 100%);
+            color: var(--primary-blue);
+            font-size: clamp(1rem, 2vw, 1.8rem);
+            font-weight: 900;
+            text-align: center;
+            align-items: center;
+            justify-content: center;
+            z-index: 5;
+            animation: flashReveal 1.5s ease-in-out;
+            border-radius: 8px;
+            box-shadow: 0 0 30px rgba(255, 204, 0, 0.8);
+        }
+        
+        @keyframes flashReveal {
+            0% { opacity: 0; transform: scale(0.5) rotate(-5deg); }
+            20% { opacity: 1; transform: scale(1.1) rotate(2deg); }
+            40% { transform: scale(0.95) rotate(-1deg); }
+            60% { transform: scale(1.05) rotate(1deg); }
+            80% { opacity: 1; transform: scale(1) rotate(0deg); }
+            100% { opacity: 0; transform: scale(1.2) rotate(0deg); }
+        }
+        
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.95);
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            animation: fadeIn 0.3s ease;
+            backdrop-filter: blur(5px);
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        
+        .modal-content {
+            background: linear-gradient(145deg, var(--primary-blue), var(--secondary-blue));
+            color: white;
+            width: 90%;
+            max-width: 800px;
+            padding: 40px;
+            text-align: center;
+            border: 5px solid var(--gold);
+            border-radius: 16px;
+            position: relative;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.8),
+                        0 0 100px rgba(255, 204, 0, 0.3),
+                        inset 0 1px 0 rgba(255, 255, 255, 0.2);
+            animation: slideIn 0.4s ease;
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateY(-50px);
+                opacity: 0;
+            }
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+        
+        .clue {
+            font-size: clamp(1.2rem, 3vw, 2rem);
+            margin-bottom: 30px;
+            min-height: 150px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            line-height: 1.6;
+            font-weight: 500;
+            padding: 20px;
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 8px;
+        }
+        
+        .answer {
+            color: var(--gold);
+            font-size: clamp(1.3rem, 3vw, 2.2rem);
+            margin-top: 20px;
+            display: none;
+            font-weight: 700;
+            animation: answerReveal 0.5s ease;
+            padding: 20px;
+            background: rgba(255, 204, 0, 0.1);
+            border-radius: 8px;
+            border: 2px solid var(--gold);
+        }
+
+        @keyframes answerReveal {
+            from {
+                opacity: 0;
+                transform: scale(0.8);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+        
+        .btn-container {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-top: 30px;
+            flex-wrap: wrap;
+        }
+        
+        button {
+            background: linear-gradient(145deg, var(--gold), var(--dark-gold));
+            color: var(--primary-blue);
+            border: none;
+            padding: 15px 30px;
+            font-size: clamp(1rem, 2vw, 1.2rem);
+            font-weight: 700;
+            cursor: pointer;
+            margin: 5px;
+            border-radius: 8px;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        
+        button:hover {
+            background: linear-gradient(145deg, #ffe066, var(--gold));
+            transform: translateY(-2px);
+            box-shadow: 0 6px 12px rgba(0, 0, 0, 0.4);
+        }
+
+        button:active {
+            transform: translateY(0);
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+        }
+        
+        .final-jeopardy {
+            margin-top: 30px;
+            background: linear-gradient(145deg, var(--primary-blue), var(--secondary-blue));
+            color: var(--gold);
+            padding: 20px;
+            border: 4px solid var(--gold);
+            border-radius: 12px;
+            text-align: center;
+            width: 100%;
+            max-width: 1200px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 8px 16px rgba(0, 0, 0, 0.4);
+        }
+
+        .final-jeopardy:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 12px 24px rgba(255, 204, 0, 0.3);
+        }
+        
+        .final-jeopardy h2 {
+            margin: 0;
+            font-size: clamp(1.5rem, 3vw, 2.5rem);
+            font-weight: 900;
+            letter-spacing: 3px;
+        }
+
+        .final-jeopardy p {
+            margin: 10px 0 0 0;
+            font-size: clamp(1rem, 2vw, 1.3rem);
+        }
+        
+        .score-tracker {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            width: 100%;
+            max-width: 1200px;
+            margin-top: 30px;
+        }
+        
+        .team-score {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            background: linear-gradient(145deg, rgba(6, 12, 233, 0.3), rgba(0, 0, 170, 0.3));
+            padding: 20px;
+            border-radius: 12px;
+            border: 2px solid var(--gold);
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+        }
+
+        .team-score h3 {
+            color: var(--gold);
+            margin-bottom: 15px;
+            font-size: clamp(1.2rem, 2vw, 1.5rem);
+            font-weight: 700;
+        }
+        
+        .score-input {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .score-input input {
+            width: 120px;
+            font-size: clamp(1.2rem, 2vw, 1.5rem);
+            padding: 10px;
+            text-align: center;
+            border: 2px solid var(--gold);
+            border-radius: 8px;
+            background: rgba(0, 0, 0, 0.3);
+            color: var(--gold);
+            font-weight: 700;
+        }
+        
+        .score-input button {
+            padding: 10px 15px;
+            font-size: 1.2rem;
+            min-width: 45px;
+        }
+
+        .undo-container {
+            margin-top: 20px;
+            text-align: center;
+        }
+
+        #undoButton {
+            background: linear-gradient(145deg, #ff6b6b, #ee5a6f);
+            color: white;
+            padding: 15px 30px;
+            font-size: clamp(1rem, 2vw, 1.2rem);
+            font-weight: 700;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+        }
+
+        #undoButton:hover {
+            background: linear-gradient(145deg, #ff8787, #ff6b6b);
+        }
+
+        #dailyDoubleHeader {
+            color: var(--gold);
+            font-size: clamp(2rem, 4vw, 3rem);
+            font-weight: 900;
+            margin-bottom: 20px;
+            text-shadow: 0 0 20px rgba(255, 204, 0, 0.8);
+            animation: glow 1s ease-in-out infinite alternate;
+        }
+
+        #wagerContainer {
+            background: rgba(0, 0, 0, 0.3);
+            padding: 20px;
+            border-radius: 8px;
+            margin: 20px 0;
+        }
+
+        #wagerContainer label {
+            font-size: clamp(1rem, 2vw, 1.3rem);
+            margin-right: 10px;
+            font-weight: 600;
+        }
+
+        #wagerInput {
+            font-size: clamp(1rem, 2vw, 1.3rem);
+            padding: 10px;
+            width: 120px;
+            text-align: center;
+            border: 2px solid var(--gold);
+            border-radius: 8px;
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+            font-weight: 700;
+        }
+
+        /* Animaciones de entrada para las categorías y preguntas */
+        .category, .question {
+            animation: fadeInUp 0.5s ease backwards;
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* Efecto de partículas en el fondo */
+        .particles {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: -1;
+        }
+
+        .particle {
+            position: absolute;
+            background: var(--gold);
+            border-radius: 50%;
+            animation: float 6s infinite;
+            opacity: 0.3;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0) translateX(0); }
+            33% { transform: translateY(-20px) translateX(10px); }
+            66% { transform: translateY(-10px) translateX(-10px); }
+        }
+    </style>
+</head>
+<body>
+    <!-- Partículas decorativas -->
+    <div class="particles" id="particles"></div>
+
+    <h1>JEOPARDY CRISTIANO</h1>
+    
+    <div class="game-board">
+        <!-- Categories -->
+        <div class="category" style="animation-delay: 0.1s;">Héroes Bíblicos</div>
+        <div class="category" style="animation-delay: 0.15s;">Nuevo Testamento</div>
+        <div class="category" style="animation-delay: 0.2s;">Lugares Bíblicos</div>
+        <div class="category" style="animation-delay: 0.25s;">Historias Bíblicas</div>
+        <div class="category" style="animation-delay: 0.3s;">Tradiciones Cristianas</div>
+        
+        <!-- Bible Heroes Questions -->
+        <div class="question" style="animation-delay: 0.35s;" data-value="100" data-category="Héroes Bíblicos" data-clue="Esta jueza y profetisa guió a Israel a la victoria contra los opresores cananeos." data-answer="¿Quién es Débora?">$100</div>
+        <div class="question" style="animation-delay: 0.4s;" data-value="100" data-category="Nuevo Testamento" data-clue="Este discípulo era médico y escribió el tercer Evangelio y los Hechos de los Apóstoles." data-answer="¿Quién es Lucas?">$100</div>
+        <div class="question" style="animation-delay: 0.45s;" data-value="100" data-category="Lugares Bíblicos" data-clue="Este río fue dividido por Eliseo usando el manto de Elías después de que Elías fuera llevado al cielo." data-answer="¿Qué es el Río Jordán?">$100</div>
+        <div class="question" style="animation-delay: 0.5s;" data-value="100" data-category="Historias Bíblicas" data-clue="Este libro de la Biblia relata cómo una mujer extranjera se convirtió en antepasada de Jesús después de espigar en el campo de Booz." data-answer="¿Qué es Rut?">$100</div>
+        <div class="question" style="animation-delay: 0.55s;" data-value="100" data-category="Tradiciones Cristianas" data-clue="Esta declaración de fe nombrada por los doce seguidores de Jesús resume las creencias cristianas fundamentales." data-answer="¿Qué es el Credo de los Apóstoles?">$100</div>
+        
+        <div class="question" style="animation-delay: 0.6s;" data-value="200" data-category="Héroes Bíblicos" data-clue="Este rey moabita ofreció sacrificios tratando de hacer que Balaam maldijera a Israel, pero en su lugar recibió bendiciones." data-answer="¿Quién es Balac?">$200</div>
+        <div class="question" style="animation-delay: 0.65s;" data-value="200" data-category="Nuevo Testamento" data-clue="Este rico cobrador de impuestos era de baja estatura y se subió a un sicómoro para ver a Jesús." data-answer="¿Quién es Zaqueo?">$200</div>
+        <div class="question" style="animation-delay: 0.7s;" data-value="200" data-category="Lugares Bíblicos" data-clue="En esta antigua ciudad filistea, Sansón separó las columnas, causando que el templo se derrumbara." data-answer="¿Qué es Gaza?">$200</div>
+        <div class="question" style="animation-delay: 0.75s;" data-value="200" data-category="Historias Bíblicas" data-clue="En esta parábola, el reino de los cielos es como un mercader que busca perlas finas y vende todo por una de gran valor." data-answer="¿Qué es la Parábola de la Perla de Gran Precio?">$200</div>
+        <div class="question" style="animation-delay: 0.8s;" data-value="200" data-category="Tradiciones Cristianas" data-clue="Esta palabra griega que significa 'asamblea' o 'reunión' se usa para describir el cuerpo de creyentes en Cristo." data-answer="¿Qué es Ekklesia (o Iglesia)?">$200</div>
+        
+        <div class="question" style="animation-delay: 0.85s;" data-value="300" data-category="Héroes Bíblicos" data-clue="El ministerio de este profeta incluyó resucitar al hijo de una viuda y un dramático enfrentamiento con los profetas de Baal en el Monte Carmelo." data-answer="¿Quién es Elías?">$300</div>
+        <div class="question" style="animation-delay: 0.9s;" data-value="300" data-category="Nuevo Testamento" data-clue="Este líder religioso judío visitó a Jesús de noche y más tarde ayudó a preparar su cuerpo para el entierro con José de Arimatea." data-answer="¿Quién es Nicodemo?">$300</div>
+        <div class="question" style="animation-delay: 0.95s;" data-value="300" data-category="Lugares Bíblicos" data-clue="Esta ciudad es llamada Salem en Génesis cuando Abraham se encontró con Melquisedec, y más tarde se convirtió en la capital de Israel bajo David." data-answer="¿Qué es Jerusalén?">$300</div>
+        <div class="question" style="animation-delay: 1s;" data-value="300" data-category="Historias Bíblicas" data-clue="Este libro de la Biblia detalla el exilio babilónico e incluye la historia de tres hombres en un horno de fuego." data-answer="¿Qué es Daniel?">$300</div>
+        <div class="question" style="animation-delay: 1.05s;" data-value="300" data-category="Tradiciones Cristianas" data-clue="Esta antigua declaración cristiana comienza con 'Creemos en un solo Dios, Padre Todopoderoso' y fue formulada en concilios en 325 y 381 d.C." data-answer="¿Qué es el Credo Niceno?">$300</div>
+        
+        <div class="question daily-double" style="animation-delay: 1.1s;" data-value="400" data-category="Héroes Bíblicos" data-clue="Este rey de Babilonia fue humillado por Dios y vivió como un animal salvaje durante siete años antes de que su razón volviera." data-answer="¿Quién es Nabucodonosor?" data-daily-double="true">$400<div class="daily-double-reveal">¡DOBLE DIARIO!</div></div>
+        <div class="question" style="animation-delay: 1.15s;" data-value="400" data-category="Nuevo Testamento" data-clue="Este matrimonio eran fabricantes de tiendas que instruyeron a Apolos más precisamente sobre el Camino de Dios." data-answer="¿Quiénes son Priscila y Aquila?">$400</div>
+        <div class="question daily-double" style="animation-delay: 1.2s;" data-value="400" data-category="Lugares Bíblicos" data-clue="Esta colina fuera de Jerusalén era llamada el 'Lugar de la Calavera' donde Jesús fue crucificado." data-answer="¿Qué es el Gólgota?" data-daily-double="true">$400<div class="daily-double-reveal">¡DOBLE DIARIO!</div></div>
+        <div class="question" style="animation-delay: 1.25s;" data-value="400" data-category="Historias Bíblicas" data-clue="Esta parábola involucra a diez jóvenes esperando a un novio, con cinco desprevenidas cuando él finalmente llega." data-answer="¿Qué es la Parábola de las Diez Vírgenes?">$400</div>
+        <div class="question" style="animation-delay: 1.3s;" data-value="400" data-category="Tradiciones Cristianas" data-clue="Esta celebración observada el domingo antes de Pascua conmemora la entrada triunfal de Jesús en Jerusalén." data-answer="¿Qué es el Domingo de Ramos?">$400</div>
+        
+        <div class="question" style="animation-delay: 1.35s;" data-value="500" data-category="Héroes Bíblicos" data-clue="Este profeta de Judá compró un campo mientras Jerusalén estaba bajo asedio, simbolizando la futura restauración." data-answer="¿Quién es Jeremías?">$500</div>
+        <div class="question" style="animation-delay: 1.4s;" data-value="500" data-category="Nuevo Testamento" data-clue="Este hombre fue resucitado después de cuatro días en la tumba y más tarde tuvo una cena donde muchos vinieron a verlo." data-answer="¿Quién es Lázaro?">$500</div>
+        <div class="question" style="animation-delay: 1.45s;" data-value="500" data-category="Lugares Bíblicos" data-clue="Esta región más allá del Jordán donde Juan bautizaba tenía el mismo nombre que donde los israelitas entraron por primera vez a la Tierra Prometida." data-answer="¿Qué es Betania al otro lado del Jordán?">$500</div>
+        <div class="question daily-double" style="animation-delay: 1.5s;" data-value="500" data-category="Historias Bíblicas" data-clue="Este lamento de 2 Samuel comienza 'La hermosura de Israel ha perecido en tus alturas' y llora las muertes de Saúl y Jonatán." data-answer="¿Qué es el lamento de David?" data-daily-double="true">$500<div class="daily-double-reveal">¡DOBLE DIARIO!</div></div>
+        <div class="question" style="animation-delay: 1.55s;" data-value="500" data-category="Tradiciones Cristianas" data-clue="Este día marca cuando Jesús ascendió al cielo cuarenta días después de Su resurrección." data-answer="¿Qué es el Día de la Ascensión?">$500</div>
+    </div>
+    
+    <div class="final-jeopardy">
+        <h2>JEOPARDY FINAL</h2>
+        <p>Categoría: Sabiduría Bíblica</p>
+    </div>
+    
+    <div class="score-tracker">
+        <div class="team-score">
+            <h3>Equipo 1</h3>
+            <div class="score-input">
+                <button onclick="updateScore('team1-score', 'subtract')">-</button>
+                <input type="number" id="team1-score" value="0" readonly>
+                <button onclick="updateScore('team1-score', 'add')">+</button>
+            </div>
+        </div>
+        <div class="team-score">
+            <h3>Equipo 2</h3>
+            <div class="score-input">
+                <button onclick="updateScore('team2-score', 'subtract')">-</button>
+                <input type="number" id="team2-score" value="0" readonly>
+                <button onclick="updateScore('team2-score', 'add')">+</button>
+            </div>
+        </div>
+        <div class="team-score">
+            <h3>Equipo 3</h3>
+            <div class="score-input">
+                <button onclick="updateScore('team3-score', 'subtract')">-</button>
+                <input type="number" id="team3-score" value="0" readonly>
+                <button onclick="updateScore('team3-score', 'add')">+</button>
+            </div>
+        </div>
+    </div>
+    
+    <div class="undo-container">
+        <button id="undoButton">↶ Deshacer Última Acción</button>
+    </div>
+    
+    <!-- Question Modal -->
+    <div class="modal" id="questionModal">
+        <div class="modal-content">
+            <div id="dailyDoubleHeader" style="display: none;">¡DOBLE DIARIO!</div>
+            <div class="clue" id="modalClue"></div>
+            <div class="answer" id="modalAnswer"></div>
+            <div id="wagerContainer" style="display: none;">
+                <label for="wagerInput">Tu Apuesta:</label>
+                <input type="number" id="wagerInput" min="5" max="1000" value="200">
+                <button id="submitWagerBtn">Enviar Apuesta</button>
+            </div>
+            <div class="btn-container">
+                <button id="showAnswerBtn">Mostrar Respuesta</button>
+                <button id="closeModalBtn">Cerrar</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Final Jeopardy Modal -->
+    <div class="modal" id="finalJeopardyModal">
+        <div class="modal-content">
+            <h2>JEOPARDY FINAL</h2>
+            <p>Categoría: Sabiduría Bíblica</p>
+            <div class="clue">Según Hebreos 5:14, estas personas "tienen por el uso los sentidos ejercitados en el discernimiento del bien y del mal."</div>
+            <div class="answer">¿Quiénes son "los maduros" (o "Qué es la madurez")?</div>
+            <div class="btn-container">
+                <button id="showFinalAnswerBtn">Mostrar Respuesta</button>
+                <button id="closeFinalModalBtn">Cerrar</button>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        // Crear partículas decorativas
+        function createParticles() {
+            const particlesContainer = document.getElementById('particles');
+            for (let i = 0; i < 15; i++) {
+                const particle = document.createElement('div');
+                particle.className = 'particle';
+                particle.style.width = `${Math.random() * 3 + 1}px`;
+                particle.style.height = particle.style.width;
+                particle.style.left = `${Math.random() * 100}%`;
+                particle.style.top = `${Math.random() * 100}%`;
+                particle.style.animationDelay = `${Math.random() * 6}s`;
+                particle.style.animationDuration = `${Math.random() * 4 + 4}s`;
+                particlesContainer.appendChild(particle);
+            }
+        }
+
+        // Esperar a que el DOM esté completamente cargado
+        document.addEventListener('DOMContentLoaded', function() {
+            createParticles();
+            initializeGame();
+        });
+        
+        function initializeGame() {
+            // Obtener elementos
+            const questions = document.querySelectorAll('.question');
+            const questionModal = document.getElementById('questionModal');
+            const modalClue = document.getElementById('modalClue');
+            const modalAnswer = document.getElementById('modalAnswer');
+            const showAnswerBtn = document.getElementById('showAnswerBtn');
+            const closeModalBtn = document.getElementById('closeModalBtn');
+            const finalJeopardy = document.querySelector('.final-jeopardy');
+            const finalJeopardyModal = document.getElementById('finalJeopardyModal');
+            const showFinalAnswerBtn = document.getElementById('showFinalAnswerBtn');
+            const closeFinalModalBtn = document.getElementById('closeFinalModalBtn');
+            
+            // Obtener elementos de Daily Double
+            const dailyDoubleHeader = document.getElementById('dailyDoubleHeader');
+            const wagerContainer = document.getElementById('wagerContainer');
+            const wagerInput = document.getElementById('wagerInput');
+            const submitWagerBtn = document.getElementById('submitWagerBtn');
+            
+            let currentDailyDouble = null;
+            let currentDailyDoubleValue = 0;
+            
+            // Historial del juego para funcionalidad de deshacer
+            const gameHistory = [];
+
+            // Agregar event listeners a las preguntas
+            questions.forEach(question => {
+                // Verificar si es un Daily Double
+                if (question.classList.contains('daily-double')) {
+                    const dailyDoubleReveal = question.querySelector('.daily-double-reveal');
+                    
+                    question.addEventListener('click', function() {
+                        if (!this.classList.contains('answered')) {
+                            const value = parseInt(this.getAttribute('data-value') || "0");
+                            const category = this.getAttribute('data-category') || "";
+                            const clue = this.getAttribute('data-clue') || "";
+                            const answer = this.getAttribute('data-answer') || "";
+                            
+                            // Mostrar la animación de Daily Double
+                            if (dailyDoubleReveal) {
+                                dailyDoubleReveal.style.display = 'flex';
+                            }
+                            
+                            // Guardar en historial antes de marcar como respondida
+                            gameHistory.push({
+                                type: 'question',
+                                questionElement: this,
+                                isDailyDouble: true
+                            });
+                            
+                            // Marcar como respondida
+                            this.classList.add('answered');
+                            
+                            // Mostrar el modal de Daily Double después de un breve retraso
+                            setTimeout(() => {
+                                if (dailyDoubleReveal) {
+                                    dailyDoubleReveal.style.display = 'none';
+                                }
+                                
+                                // Configurar modal de Daily Double
+                                if (modalClue) modalClue.textContent = clue;
+                                if (modalAnswer) modalAnswer.textContent = answer;
+                                if (modalAnswer) modalAnswer.style.display = 'none';
+                                
+                                // Mostrar elementos específicos de Daily Double
+                                if (dailyDoubleHeader) dailyDoubleHeader.style.display = 'block';
+                                if (wagerContainer) wagerContainer.style.display = 'block';
+                                if (showAnswerBtn) showAnswerBtn.style.display = 'none';
+                                
+                                // Establecer el Daily Double actual y su valor
+                                currentDailyDouble = this;
+                                currentDailyDoubleValue = value;
+                                
+                                // Mostrar el modal
+                                if (questionModal) questionModal.style.display = 'flex';
+                            }, 1500);
+                        }
+                    });
+                } else {
+                    // Manejo de preguntas regulares
+                    question.addEventListener('click', function() {
+                        if (!this.classList.contains('answered')) {
+                            const value = this.getAttribute('data-value') || "0";
+                            const category = this.getAttribute('data-category') || "";
+                            const clue = this.getAttribute('data-clue') || "";
+                            const answer = this.getAttribute('data-answer') || "";
+                            
+                            // Restablecer elementos específicos de Daily Double
+                            if (dailyDoubleHeader) dailyDoubleHeader.style.display = 'none';
+                            if (wagerContainer) wagerContainer.style.display = 'none';
+                            if (showAnswerBtn) showAnswerBtn.style.display = 'block';
+                            
+                            if (modalClue) modalClue.textContent = clue;
+                            if (modalAnswer) modalAnswer.textContent = answer;
+                            if (modalAnswer) modalAnswer.style.display = 'none';
+                            if (questionModal) questionModal.style.display = 'flex';
+                            
+                            // Guardar en historial antes de marcar como respondida
+                            gameHistory.push({
+                                type: 'question',
+                                questionElement: this
+                            });
+                            
+                            // Marcar como respondida
+                            this.classList.add('answered');
+                        }
+                    });
+                }
+            });
+
+            // Funcionalidad de deshacer
+            const undoButton = document.getElementById('undoButton');
+            if (undoButton) {
+                undoButton.addEventListener('click', function() {
+                    if (gameHistory.length === 0) {
+                        alert('¡Nada que deshacer!');
+                        return;
+                    }
+                    
+                    const lastAction = gameHistory.pop();
+                    
+                    if (lastAction && lastAction.type === 'score') {
+                        // Restaurar puntaje anterior
+                        const scoreInput = document.getElementById(lastAction.teamId);
+                        if (scoreInput) {
+                            scoreInput.value = lastAction.previousScore;
+                        }
+                        
+                        // Restaurar estado de pregunta
+                        if (lastAction.questionElement) {
+                            lastAction.questionElement.classList.remove('scored');
+                        }
+                    } else if (lastAction && lastAction.type === 'question') {
+                        // Restaurar estado de pregunta
+                        if (lastAction.questionElement) {
+                            lastAction.questionElement.classList.remove('answered');
+                        }
+                    }
+                });
+            }
+            
+            // Inicializar event listeners para mostrar respuesta, cerrar modal, etc.
+            if (showAnswerBtn) {
+                showAnswerBtn.addEventListener('click', function() {
+                    if (modalAnswer) {
+                        modalAnswer.style.display = 'block';
+                    }
+                });
+            }
+            
+            if (closeModalBtn) {
+                closeModalBtn.addEventListener('click', function() {
+                    if (questionModal) {
+                        questionModal.style.display = 'none';
+                    }
+                });
+            }
+            
+            if (finalJeopardy) {
+                finalJeopardy.addEventListener('click', function() {
+                    if (finalJeopardyModal) {
+                        finalJeopardyModal.style.display = 'flex';
+                        const finalAnswer = document.querySelector('#finalJeopardyModal .answer');
+                        if (finalAnswer) {
+                            finalAnswer.style.display = 'none';
+                        }
+                    }
+                });
+            }
+            
+            if (showFinalAnswerBtn) {
+                showFinalAnswerBtn.addEventListener('click', function() {
+                    const finalAnswer = document.querySelector('#finalJeopardyModal .answer');
+                    if (finalAnswer) {
+                        finalAnswer.style.display = 'block';
+                    }
+                });
+            }
+            
+            if (closeFinalModalBtn) {
+                closeFinalModalBtn.addEventListener('click', function() {
+                    if (finalJeopardyModal) {
+                        finalJeopardyModal.style.display = 'none';
+                    }
+                });
+            }
+            
+            // Manejo del botón de enviar apuesta
+            if (submitWagerBtn && wagerInput) {
+                submitWagerBtn.addEventListener('click', function() {
+                    // Obtener el valor de la apuesta
+                    const wager = parseInt(wagerInput.value);
+                    
+                    // Asegurarse de que sea una apuesta válida
+                    if (isNaN(wager) || wager < 5) {
+                        alert('Por favor ingresa una apuesta válida (mínimo 5)');
+                        return;
+                    }
+                    
+                    // Ocultar elementos de apuesta y mostrar botón de respuesta
+                    if (wagerContainer) wagerContainer.style.display = 'none';
+                    if (showAnswerBtn) showAnswerBtn.style.display = 'block';
+                    
+                    // Almacenar el valor de la apuesta para uso posterior
+                    currentDailyDoubleValue = wager;
+                });
+            }
+
+            // Definir la función updateScore dentro del alcance
+            window.updateScore = function(teamId, action) {
+                const scoreInput = document.getElementById(teamId);
+                if (!scoreInput) return;
+                
+                let currentScore = parseInt(scoreInput.value) || 0;
+                
+                // Obtener el valor de la pregunta seleccionada
+                const lastClickedQuestion = document.querySelector('.question.answered:not(.scored)');
+                let value = 0;
+                
+                if (lastClickedQuestion) {
+                    // Verificar si es un Daily Double
+                    if (lastClickedQuestion.hasAttribute('data-daily-double') && currentDailyDoubleValue > 0) {
+                        value = currentDailyDoubleValue;
+                        currentDailyDoubleValue = 0; // Restablecer después de usar
+                    } else {
+                        value = parseInt(lastClickedQuestion.getAttribute('data-value') || "0");
+                    }
+                    
+                    lastClickedQuestion.classList.add('scored');
+                    
+                    // Guardar en historial para deshacer
+                    gameHistory.push({
+                        type: 'score',
+                        teamId: teamId,
+                        questionElement: lastClickedQuestion,
+                        previousScore: currentScore,
+                        action: action,
+                        value: value
+                    });
+                }
+                
+                if (action === 'add') {
+                    scoreInput.value = currentScore + value;
+                } else if (action === 'subtract') {
+                    scoreInput.value = currentScore - value;
+                }
+            }
+        }
+    </script>
+</body>
+</html><!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Jeopardy Cristiano</title>
+    <style>
+        body {
+            font-family: Impact, Haettenschweiler, 'Arial Narrow Bold', sans-serif;
+            background-color: #000;
+            color: white;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+        }
+        
+        h1 {
+            color: #ffcc00;
+            font-size: 3rem;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+            margin-bottom: 20px;
+        }
+        
+        .game-board {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            grid-gap: 10px;
+            width: 100%;
+            max-width: 1000px;
+        }
+        
+        .category {
+            background-color: #0000aa;
+            color: #ffcc00;
+            font-weight: bold;
+            text-align: center;
+            padding: 10px;
+            height: 60px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            border: 2px solid #fff;
+            text-transform: uppercase;
+        }
+        
+        .question {
+            background-color: #0000aa;
+            color: #ffcc00;
+            font-size: 24px;
+            font-weight: bold;
+            text-align: center;
+            padding: 10px;
+            height: 60px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            border: 2px solid #fff;
+            transition: background-color 0.3s;
+        }
+        
+        .question:hover {
+            background-color: #000088;
+        }
+        
+        .question.answered {
+            background-color: #333;
+            color: #666;
+            border-color: #444;
+            cursor: default;
+        }
+        
+        .daily-double {
+            position: relative;
+        }
+        
+        .daily-double-reveal {
+            display: none;
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: #ffcc00;
+            color: #0000aa;
+            font-size: 22px;
+            font-weight: bold;
+            text-align: center;
+            align-items: center;
+            justify-content: center;
+            z-index: 5;
+            animation: flashReveal 1.5s ease-in-out;
+        }
+        
+        @keyframes flashReveal {
+            0% { opacity: 0; }
+            20% { opacity: 1; }
+            80% { opacity: 1; }
+            100% { opacity: 0; }
+        }
+        
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.8);
+            justify-content: center;
+            align-items: center;
+            z-index: 10;
+        }
+        
+        .modal-content {
+            background-color: #0000aa;
+            color: white;
+            width: 80%;
+            max-width: 700px;
+            padding: 30px;
+            text-align: center;
+            border: 4px solid #ffcc00;
+            position: relative;
+        }
+        
+        .clue {
+            font-size: 30px;
+            margin-bottom: 30px;
+            min-height: 150px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        .answer {
+            color: #ffcc00;
+            font-size: 28px;
+            margin-top: 20px;
+            display: none;
+        }
+        
+        .btn-container {
+            display: flex;
+            justify-content: space-around;
+            margin-top: 20px;
+        }
+        
+        button {
+            background-color: #ffcc00;
+            color: #0000aa;
+            border: none;
+            padding: 10px 20px;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            margin: 0 10px;
+        }
+        
+        button:hover {
+            background-color: #e6b800;
+        }
+        
+        .final-jeopardy {
+            margin-top: 30px;
+            background-color: #0000aa;
+            color: #ffcc00;
+            padding: 15px;
+            border: 3px solid #ffcc00;
+            text-align: center;
+            width: 100%;
+            max-width: 1000px;
+            cursor: pointer;
+        }
+        
+        .final-jeopardy h2 {
+            margin: 0;
+        }
+        
+        .score-tracker {
+            display: flex;
+            justify-content: space-around;
+            width: 100%;
+            max-width: 1000px;
+            margin-top: 20px;
+        }
+        
+        .team-score {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        
+        .score-input {
+            display: flex;
+            align-items: center;
+        }
+        
+        .score-input input {
+            width: 100px;
+            font-size: 18px;
+            padding: 5px;
+            text-align: center;
+        }
+        
+        .score-input button {
+            margin-left: 5px;
+            padding: 5px 10px;
+        }
+    </style>
+</head>
+<body>
+    <h1>JEOPARDY CRISTIANO</h1>
+    
+    <div class="game-board">
+        <!-- Categories -->
+        <div class="category">Héroes Bíblicos</div>
+        <div class="category">Nuevo Testamento</div>
+        <div class="category">Lugares Bíblicos</div>
+        <div class="category">Historias Bíblicas</div>
+        <div class="category">Tradiciones Cristianas</div>
+        
+        <!-- Bible Heroes Questions -->
+        <div class="question" data-value="100" data-category="Héroes Bíblicos" data-clue="Esta jueza y profetisa guió a Israel a la victoria contra los opresores cananeos." data-answer="¿Quién es Débora?">$100</div>
+        <div class="question" data-value="100" data-category="Nuevo Testamento" data-clue="Este discípulo era médico y escribió el tercer Evangelio y los Hechos de los Apóstoles." data-answer="¿Quién es Lucas?">$100</div>
+        <div class="question" data-value="100" data-category="Lugares Bíblicos" data-clue="Este río fue dividido por Eliseo usando el manto de Elías después de que Elías fuera llevado al cielo." data-answer="¿Qué es el Río Jordán?">$100</div>
+        <div class="question" data-value="100" data-category="Historias Bíblicas" data-clue="Este libro de la Biblia relata cómo una mujer extranjera se convirtió en antepasada de Jesús después de espigar en el campo de Booz." data-answer="¿Qué es Rut?">$100</div>
+        <div class="question" data-value="100" data-category="Tradiciones Cristianas" data-clue="Esta declaración de fe nombrada por los doce seguidores de Jesús resume las creencias cristianas fundamentales." data-answer="¿Qué es el Credo de los Apóstoles?">$100</div>
+        
+        <div class="question" data-value="200" data-category="Héroes Bíblicos" data-clue="Este rey moabita ofreció sacrificios tratando de hacer que Balaam maldijera a Israel, pero en su lugar recibió bendiciones." data-answer="¿Quién es Balac?">$200</div>
+        <div class="question" data-value="200" data-category="Nuevo Testamento" data-clue="Este rico cobrador de impuestos era de baja estatura y se subió a un sicómoro para ver a Jesús." data-answer="¿Quién es Zaqueo?">$200</div>
+        <div class="question" data-value="200" data-category="Lugares Bíblicos" data-clue="En esta antigua ciudad filistea, Sansón separó las columnas, causando que el templo se derrumbara." data-answer="¿Qué es Gaza?">$200</div>
+        <div class="question" data-value="200" data-category="Historias Bíblicas" data-clue="En esta parábola, el reino de los cielos es como un mercader que busca perlas finas y vende todo por una de gran valor." data-answer="¿Qué es la Parábola de la Perla de Gran Precio?">$200</div>
+        <div class="question" data-value="200" data-category="Tradiciones Cristianas" data-clue="Esta palabra griega que significa 'asamblea' o 'reunión' se usa para describir el cuerpo de creyentes en Cristo." data-answer="¿Qué es Ekklesia (o Iglesia)?">$200</div>
+        
+        <div class="question" data-value="300" data-category="Héroes Bíblicos" data-clue="El ministerio de este profeta incluyó resucitar al hijo de una viuda y un dramático enfrentamiento con los profetas de Baal en el Monte Carmelo." data-answer="¿Quién es Elías?">$300</div>
+        <div class="question" data-value="300" data-category="Nuevo Testamento" data-clue="Este líder religioso judío visitó a Jesús de noche y más tarde ayudó a preparar su cuerpo para el entierro con José de Arimatea." data-answer="¿Quién es Nicodemo?">$300</div>
+        <div class="question" data-value="300" data-category="Lugares Bíblicos" data-clue="Esta ciudad es llamada Salem en Génesis cuando Abraham se encontró con Melquisedec, y más tarde se convirtió en la capital de Israel bajo David." data-answer="¿Qué es Jerusalén?">$300</div>
+        <div class="question" data-value="300" data-category="Historias Bíblicas" data-clue="Este libro de la Biblia detalla el exilio babilónico e incluye la historia de tres hombres en un horno de fuego." data-answer="¿Qué es Daniel?">$300</div>
+        <div class="question" data-value="300" data-category="Tradiciones Cristianas" data-clue="Esta antigua declaración cristiana comienza con 'Creemos en un solo Dios, Padre Todopoderoso' y fue formulada en concilios en 325 y 381 d.C." data-answer="¿Qué es el Credo Niceno?">$300</div>
+        
+        <div class="question daily-double" data-value="400" data-category="Héroes Bíblicos" data-clue="Este rey de Babilonia fue humillado por Dios y vivió como un animal salvaje durante siete años antes de que su razón volviera." data-answer="¿Quién es Nabucodonosor?" data-daily-double="true">$400<div class="daily-double-reveal">¡DOBLE DIARIO!</div></div>
+        <div class="question" data-value="400" data-category="Nuevo Testamento" data-clue="Este matrimonio eran fabricantes de tiendas que instruyeron a Apolos más precisamente sobre el Camino de Dios." data-answer="¿Quiénes son Priscila y Aquila?">$400</div>
+        <div class="question daily-double" data-value="400" data-category="Lugares Bíblicos" data-clue="Esta colina fuera de Jerusalén era llamada el 'Lugar de la Calavera' donde Jesús fue crucificado." data-answer="¿Qué es el Gólgota?" data-daily-double="true">$400<div class="daily-double-reveal">¡DOBLE DIARIO!</div></div>
+        <div class="question" data-value="400" data-category="Historias Bíblicas" data-clue="Esta parábola involucra a diez jóvenes esperando a un novio, con cinco desprevenidas cuando él finalmente llega." data-answer="¿Qué es la Parábola de las Diez Vírgenes?">$400</div>
+        <div class="question" data-value="400" data-category="Tradiciones Cristianas" data-clue="Esta celebración observada el domingo antes de Pascua conmemora la entrada triunfal de Jesús en Jerusalén." data-answer="¿Qué es el Domingo de Ramos?">$400</div>
+        
+        <div class="question" data-value="500" data-category="Héroes Bíblicos" data-clue="Este profeta de Judá compró un campo mientras Jerusalén estaba bajo asedio, simbolizando la futura restauración." data-answer="¿Quién es Jeremías?">$500</div>
+        <div class="question" data-value="500" data-category="Nuevo Testamento" data-clue="Este hombre fue resucitado después de cuatro días en la tumba y más tarde tuvo una cena donde muchos vinieron a verlo." data-answer="¿Quién es Lázaro?">$500</div>
+        <div class="question" data-value="500" data-category="Lugares Bíblicos" data-clue="Esta región más allá del Jordán donde Juan bautizaba tenía el mismo nombre que donde los israelitas entraron por primera vez a la Tierra Prometida." data-answer="¿Qué es Betania al otro lado del Jordán?">$500</div>
+        <div class="question daily-double" data-value="500" data-category="Historias Bíblicas" data-clue="Este lamento de 2 Samuel comienza 'La hermosura de Israel ha perecido en tus alturas' y llora las muertes de Saúl y Jonatán." data-answer="¿Qué es el lamento de David?" data-daily-double="true">$500<div class="daily-double-reveal">¡DOBLE DIARIO!</div></div>
+        <div class="question" data-value="500" data-category="Tradiciones Cristianas" data-clue="Este día marca cuando Jesús ascendió al cielo cuarenta días después de Su resurrección." data-answer="¿Qué es el Día de la Ascensión?">$500</div>
+    </div>
+    
+    <div class="final-jeopardy">
+        <h2>JEOPARDY FINAL</h2>
+        <p>Categoría: Sabiduría Bíblica</p>
+    </div>
+    
+    <div class="score-tracker">
+        <div class="team-score">
+            <h3>Equipo 1</h3>
+            <div class="score-input">
+                <input type="number" id="team1-score" value="0">
+                <button onclick="updateScore('team1-score', 'add')">+</button>
+                <button onclick="updateScore('team1-score', 'subtract')">-</button>
+            </div>
+        </div>
+        <div class="team-score">
+            <h3>Equipo 2</h3>
+            <div class="score-input">
+                <input type="number" id="team2-score" value="0">
+                <button onclick="updateScore('team2-score', 'add')">+</button>
+                <button onclick="updateScore('team2-score', 'subtract')">-</button>
+            </div>
+        </div>
+        <div class="team-score">
+            <h3>Equipo 3</h3>
+            <div class="score-input">
+                <input type="number" id="team3-score" value="0">
+                <button onclick="updateScore('team3-score', 'add')">+</button>
+                <button onclick="updateScore('team3-score', 'subtract')">-</button>
+            </div>
+        </div>
+    </div>
+    
+    <div class="undo-container" style="margin-top: 20px; text-align: center;">
+        <button id="undoButton" style="background-color: #ff4c4c; padding: 10px 20px; font-size: 18px; font-weight: bold;">Deshacer Última Acción</button>
+    </div>
+    
+    <!-- Question Modal -->
+    <div class="modal" id="questionModal">
+        <div class="modal-content">
+            <div id="dailyDoubleHeader" style="display: none; color: #ffcc00; font-size: 36px; font-weight: bold; margin-bottom: 15px;">¡DOBLE DIARIO!</div>
+            <div class="clue" id="modalClue"></div>
+            <div class="answer" id="modalAnswer"></div>
+            <div id="wagerContainer" style="display: none; margin: 15px 0;">
+                <label for="wagerInput" style="font-size: 18px; margin-right: 10px;">Tu Apuesta:</label>
+                <input type="number" id="wagerInput" min="5" max="1000" value="200" style="font-size: 18px; padding: 5px; width: 100px;">
+                <button id="submitWagerBtn" style="background-color: #ffcc00; color: #0000aa; border: none; padding: 5px 10px; font-size: 16px; margin-left: 10px; cursor: pointer;">Enviar Apuesta</button>
+            </div>
+            <div class="btn-container">
+                <button id="showAnswerBtn">Mostrar Respuesta</button>
+                <button id="closeModalBtn">Cerrar</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Final Jeopardy Modal -->
+    <div class="modal" id="finalJeopardyModal">
+        <div class="modal-content">
+            <h2>JEOPARDY FINAL</h2>
+            <p>Categoría: Sabiduría Bíblica</p>
+            <div class="clue">Según Hebreos 5:14, estas personas "tienen por el uso los sentidos ejercitados en el discernimiento del bien y del mal."</div>
+            <div class="answer">¿Quiénes son "los maduros" (o "Qué es la madurez")?</div>
+            <div class="btn-container">
+                <button id="showFinalAnswerBtn">Mostrar Respuesta</button>
+                <button id="closeFinalModalBtn">Cerrar</button>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        // Wait for DOM to be fully loaded
+        document.addEventListener('DOMContentLoaded', function() {
+            initializeGame();
+        });
+        
+        function initializeGame() {
+            // Get elements
+            const questions = document.querySelectorAll('.question');
+            const questionModal = document.getElementById('questionModal');
+            const modalClue = document.getElementById('modalClue');
+            const modalAnswer = document.getElementById('modalAnswer');
+            const showAnswerBtn = document.getElementById('showAnswerBtn');
+            const closeModalBtn = document.getElementById('closeModalBtn');
+            const finalJeopardy = document.querySelector('.final-jeopardy');
+            const finalJeopardyModal = document.getElementById('finalJeopardyModal');
+            const showFinalAnswerBtn = document.getElementById('showFinalAnswerBtn');
+            const closeFinalModalBtn = document.getElementById('closeFinalModalBtn');
+            
+            // Get Daily Double elements
+            const dailyDoubleHeader = document.getElementById('dailyDoubleHeader');
+            const wagerContainer = document.getElementById('wagerContainer');
+            const wagerInput = document.getElementById('wagerInput');
+            const submitWagerBtn = document.getElementById('submitWagerBtn');
+            
+            let currentDailyDouble = null;
+            let currentDailyDoubleValue = 0;
+            
+            // Game history for undo functionality
+            const gameHistory = [];
+        
+        // Add event listeners to questions
+        questions.forEach(question => {
+            // Check if this is a Daily Double and add special handling
+            if (question.classList.contains('daily-double')) {
+                const dailyDoubleReveal = question.querySelector('.daily-double-reveal');
+                
+                question.addEventListener('click', function() {
+                    if (!this.classList.contains('answered')) {
+                        const value = parseInt(this.getAttribute('data-value') || "0");
+                        const category = this.getAttribute('data-category') || "";
+                        const clue = this.getAttribute('data-clue') || "";
+                        const answer = this.getAttribute('data-answer') || "";
+                        
+                        // Show the Daily Double animation
+                        if (dailyDoubleReveal) {
+                            dailyDoubleReveal.style.display = 'flex';
+                        }
+                        
+                        // Save to history before marking as answered
+                        gameHistory.push({
+                            type: 'question',
+                            questionElement: this,
+                            isDailyDouble: true
+                        });
+                        
+                        // Mark as answered
+                        this.classList.add('answered');
+                        
+                        // Show the Daily Double modal after a brief delay
+                        setTimeout(() => {
+                            if (dailyDoubleReveal) {
+                                dailyDoubleReveal.style.display = 'none';
+                            }
+                            
+                            // Setup Daily Double modal
+                            if (modalClue) modalClue.textContent = clue;
+                            if (modalAnswer) modalAnswer.textContent = answer;
+                            if (modalAnswer) modalAnswer.style.display = 'none';
+                            
+                            // Show Daily Double specific elements
+                            if (dailyDoubleHeader) dailyDoubleHeader.style.display = 'block';
+                            if (wagerContainer) wagerContainer.style.display = 'block';
+                            if (showAnswerBtn) showAnswerBtn.style.display = 'none';
+                            
+                            // Set the current Daily Double and its value
+                            currentDailyDouble = this;
+                            currentDailyDoubleValue = value;
+                            
+                            // Show the modal
+                            if (questionModal) questionModal.style.display = 'flex';
+                        }, 1500);
+                    }
+                });
+            } else {
+                // Regular question handling
+                question.addEventListener('click', function() {
+                    if (!this.classList.contains('answered')) {
+                        const value = this.getAttribute('data-value') || "0";
+                        const category = this.getAttribute('data-category') || "";
+                        const clue = this.getAttribute('data-clue') || "";
+                        const answer = this.getAttribute('data-answer') || "";
+                        
+                        // Reset Daily Double specific elements
+                        if (dailyDoubleHeader) dailyDoubleHeader.style.display = 'none';
+                        if (wagerContainer) wagerContainer.style.display = 'none';
+                        if (showAnswerBtn) showAnswerBtn.style.display = 'block';
+                        
+                        if (modalClue) modalClue.textContent = clue;
+                        if (modalAnswer) modalAnswer.textContent = answer;
+                        if (modalAnswer) modalAnswer.style.display = 'none';
+                        if (questionModal) questionModal.style.display = 'flex';
+                        
+                        // Save to history before marking as answered
+                        gameHistory.push({
+                            type: 'question',
+                            questionElement: this
+                        });
+                        
+                        // Mark as answered
+                        this.classList.add('answered');
+                    }
+                });
+            }
+        });
+        
+        // Submit wager button handling
+        submitWagerBtn.addEventListener('click', function() {
+            // Get the wager value
+            const wager = parseInt(wagerInput.value);
+            
+            // Make sure it's a valid wager
+            if (isNaN(wager) || wager < 5) {
+                alert('Por favor ingresa una apuesta válida (mínimo 5)');
+                return;
+            }
+            
+            // Hide wager elements and show answer button
+            wagerContainer.style.display = 'none';
+            showAnswerBtn.style.display = 'block';
+            
+            // Store the wager value for later use
+            currentDailyDoubleValue = wager;
+        });
+        
+        // Show answer button
+        showAnswerBtn.addEventListener('click', function() {
+            modalAnswer.style.display = 'block';
+        });
+        
+        // Close modal button
+        closeModalBtn.addEventListener('click', function() {
+            questionModal.style.display = 'none';
+        });
+        
+        // Final Jeopardy
+        finalJeopardy.addEventListener('click', function() {
+            finalJeopardyModal.style.display = 'flex';
+            document.querySelector('#finalJeopardyModal .answer').style.display = 'none';
+        });
+        
+        // Show Final Jeopardy answer
+        showFinalAnswerBtn.addEventListener('click', function() {
+            document.querySelector('#finalJeopardyModal .answer').style.display = 'block';
+        });
+        
+        // Close Final Jeopardy modal
+        closeFinalModalBtn.addEventListener('click', function() {
+            finalJeopardyModal.style.display = 'none';
+        });
+        
+            // Define the updateScore function within the scope
+            window.updateScore = function(teamId, action) {
+                const scoreInput = document.getElementById(teamId);
+                if (!scoreInput) return;
+                
+                let currentScore = parseInt(scoreInput.value) || 0;
+                
+                // Get selected question value
+                const lastClickedQuestion = document.querySelector('.question.answered:not(.scored)');
+                let value = 0;
+                
+                if (lastClickedQuestion) {
+                    // Check if it's a Daily Double
+                    if (lastClickedQuestion.hasAttribute('data-daily-double') && currentDailyDoubleValue > 0) {
+                        value = currentDailyDoubleValue;
+                        currentDailyDoubleValue = 0; // Reset after use
+                    } else {
+                        value = parseInt(lastClickedQuestion.getAttribute('data-value') || "0");
+                    }
+                    
+                    lastClickedQuestion.classList.add('scored');
+                    
+                    // Save to history for undo
+                    gameHistory.push({
+                        type: 'score',
+                        teamId: teamId,
+                        questionElement: lastClickedQuestion,
+                        previousScore: currentScore,
+                        action: action,
+                        value: value
+                    });
+                }
+                
+                if (action === 'add') {
+                    scoreInput.value = currentScore + value;
+                } else if (action === 'subtract') {
+                    scoreInput.value = currentScore - value;
+                }
+            }
+        
+        // Undo functionality
+        const undoButton = document.getElementById('undoButton');
+        if (undoButton) {
+            undoButton.addEventListener('click', function() {
+                if (gameHistory.length === 0) {
+                    alert('¡Nada que deshacer!');
+                    return;
+                }
+                
+                const lastAction = gameHistory.pop();
+                
+                if (lastAction && lastAction.type === 'score') {
+                    // Restore previous score
+                    const scoreInput = document.getElementById(lastAction.teamId);
+                    if (scoreInput) {
+                        scoreInput.value = lastAction.previousScore;
+                    }
+                    
+                    // Restore question status
+                    if (lastAction.questionElement) {
+                        lastAction.questionElement.classList.remove('scored');
+                    }
+                } else if (lastAction && lastAction.type === 'question') {
+                    // Restore question status
+                    if (lastAction.questionElement) {
+                        lastAction.questionElement.classList.remove('answered');
+                    }
+                }
+            });
+        }
+        
+        // Initialize event listeners for show answer, close modal, etc.
+        if (showAnswerBtn) {
+            showAnswerBtn.addEventListener('click', function() {
+                if (modalAnswer) {
+                    modalAnswer.style.display = 'block';
+                }
+            });
+        }
+        
+        if (closeModalBtn) {
+            closeModalBtn.addEventListener('click', function() {
+                if (questionModal) {
+                    questionModal.style.display = 'none';
+                }
+            });
+        }
+        
+        if (finalJeopardy) {
+            finalJeopardy.addEventListener('click', function() {
+                if (finalJeopardyModal) {
+                    finalJeopardyModal.style.display = 'flex';
+                    const finalAnswer = document.querySelector('#finalJeopardyModal .answer');
+                    if (finalAnswer) {
+                        finalAnswer.style.display = 'none';
+                    }
+                }
+            });
+        }
+        
+        if (showFinalAnswerBtn) {
+            showFinalAnswerBtn.addEventListener('click', function() {
+                const finalAnswer = document.querySelector('#finalJeopardyModal .answer');
+                if (finalAnswer) {
+                    finalAnswer.style.display = 'block';
+                }
+            });
+        }
+        
+        if (closeFinalModalBtn) {
+            closeFinalModalBtn.addEventListener('click', function() {
+                if (finalJeopardyModal) {
+                    finalJeopardyModal.style.display = 'none';
+                }
+            });
+        }
+        
+        // Submit wager button handling
+        if (submitWagerBtn && wagerInput) {
+            submitWagerBtn.addEventListener('click', function() {
+                // Get the wager value
+                const wager = parseInt(wagerInput.value);
+                
+                // Make sure it's a valid wager
+                if (isNaN(wager) || wager < 5) {
+                    alert('Por favor ingresa una apuesta válida (mínimo 5)');
+                    return;
+                }
+                
+                // Hide wager elements and show answer button
+                if (wagerContainer) wagerContainer.style.display = 'none';
+                if (showAnswerBtn) showAnswerBtn.style.display = 'block';
+                
+                // Store the wager value for later use
+                currentDailyDoubleValue = wager;
+            });
+        }
+    }
+    </script>
+</body>
+</html><!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Christian Jeopardy</title>
+    <style>
+        body {
+            font-family: Impact, Haettenschweiler, 'Arial Narrow Bold', sans-serif;
+            background-color: #000;
+            color: white;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+        }
+        
+        h1 {
+            color: #ffcc00;
+            font-size: 3rem;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+            margin-bottom: 20px;
+        }
+        
+        .game-board {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            grid-gap: 10px;
+            width: 100%;
+            max-width: 1000px;
+        }
+        
+        .category {
+            background-color: #0000aa;
+            color: #ffcc00;
+            font-weight: bold;
+            text-align: center;
+            padding: 10px;
+            height: 60px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            border: 2px solid #fff;
+            text-transform: uppercase;
+        }
+        
+        .question {
+            background-color: #0000aa;
+            color: #ffcc00;
+            font-size: 24px;
+            font-weight: bold;
+            text-align: center;
+            padding: 10px;
+            height: 60px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            border: 2px solid #fff;
+            transition: background-color 0.3s;
+        }
+        
+        .question:hover {
+            background-color: #000088;
+        }
+        
+        .question.answered {
+            background-color: #333;
+            color: #666;
+            border-color: #444;
+            cursor: default;
+        }
+        
+        .daily-double {
+            position: relative;
+        }
+        
+        .daily-double-reveal {
+            display: none;
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: #ffcc00;
+            color: #0000aa;
+            font-size: 22px;
+            font-weight: bold;
+            text-align: center;
+            align-items: center;
+            justify-content: center;
+            z-index: 5;
+            animation: flashReveal 1.5s ease-in-out;
+        }
+        
+        @keyframes flashReveal {
+            0% { opacity: 0; }
+            20% { opacity: 1; }
+            80% { opacity: 1; }
+            100% { opacity: 0; }
+        }
+        
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.8);
+            justify-content: center;
+            align-items: center;
+            z-index: 10;
+        }
+        
+        .modal-content {
+            background-color: #0000aa;
+            color: white;
+            width: 80%;
+            max-width: 700px;
+            padding: 30px;
+            text-align: center;
+            border: 4px solid #ffcc00;
+            position: relative;
+        }
+        
+        .clue {
+            font-size: 30px;
+            margin-bottom: 30px;
+            min-height: 150px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        .answer {
+            color: #ffcc00;
+            font-size: 28px;
+            margin-top: 20px;
+            display: none;
+        }
+        
+        .btn-container {
+            display: flex;
+            justify-content: space-around;
+            margin-top: 20px;
+        }
+        
+        button {
+            background-color: #ffcc00;
+            color: #0000aa;
+            border: none;
+            padding: 10px 20px;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            margin: 0 10px;
+        }
+        
+        button:hover {
+            background-color: #e6b800;
+        }
+        
+        .final-jeopardy {
+            margin-top: 30px;
+            background-color: #0000aa;
+            color: #ffcc00;
+            padding: 15px;
+            border: 3px solid #ffcc00;
+            text-align: center;
+            width: 100%;
+            max-width: 1000px;
+            cursor: pointer;
+        }
+        
+        .final-jeopardy h2 {
+            margin: 0;
+        }
+        
+        .score-tracker {
+            display: flex;
+            justify-content: space-around;
+            width: 100%;
+            max-width: 1000px;
+            margin-top: 20px;
+        }
+        
+        .team-score {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        
+        .score-input {
+            display: flex;
+            align-items: center;
+        }
+        
+        .score-input input {
+            width: 100px;
+            font-size: 18px;
+            padding: 5px;
+            text-align: center;
+        }
+        
+        .score-input button {
+            margin-left: 5px;
+            padding: 5px 10px;
+        }
+    </style>
+</head>
+<body>
+    <h1>CHRISTIAN JEOPARDY</h1>
+    
+    <div class="game-board">
+        <!-- Categories -->
+        <div class="category">Bible Heroes</div>
+        <div class="category">New Testament</div>
+        <div class="category">Bible Places</div>
+        <div class="category">Bible Stories</div>
+        <div class="category">Christian Traditions</div>
+        
+        <!-- Bible Heroes Questions -->
+        <div class="question" data-value="100" data-category="Bible Heroes" data-clue="This judge and prophetess led Israel to victory against Canaanite oppressors." data-answer="Who is Deborah?">$100</div>
+        <div class="question" data-value="100" data-category="New Testament" data-clue="This disciple was a physician who wrote the third Gospel and Acts of the Apostles." data-answer="Who is Luke?">$100</div>
+        <div class="question" data-value="100" data-category="Bible Places" data-clue="This river was parted by Elisha using Elijah's mantle after Elijah was taken up to heaven." data-answer="What is the Jordan River?">$100</div>
+        <div class="question" data-value="100" data-category="Bible Stories" data-clue="This book of the Bible records how a foreign woman became an ancestor of Jesus after gleaning in Boaz's field." data-answer="What is Ruth?">$100</div>
+        <div class="question" data-value="100" data-category="Christian Traditions" data-clue="This statement of faith named after the twelve followers of Jesus summarizes core Christian beliefs." data-answer="What is the Apostles' Creed?">$100</div>
+        
+        <div class="question" data-value="200" data-category="Bible Heroes" data-clue="This Moabite king offered sacrifices to try to get Balaam to curse Israel but instead received blessings." data-answer="Who is Balak?">$200</div>
+        <div class="question" data-value="200" data-category="New Testament" data-clue="This wealthy tax collector was small in stature and climbed a sycamore tree to see Jesus." data-answer="Who is Zacchaeus?">$200</div>
+        <div class="question" data-value="200" data-category="Bible Places" data-clue="This ancient Philistine city was where Samson pushed apart the pillars, causing the temple to collapse." data-answer="What is Gaza?">$200</div>
+        <div class="question" data-value="200" data-category="Bible Stories" data-clue="In this parable, the kingdom of heaven is like a merchant seeking fine pearls who sells everything for one of great value." data-answer="What is the Parable of the Pearl of Great Price?">$200</div>
+        <div class="question" data-value="200" data-category="Christian Traditions" data-clue="This Greek word meaning 'assembly' or 'gathering' is used to describe the body of believers in Christ." data-answer="What is Ekklesia (or Church)?">$200</div>
+        
+        <div class="question" data-value="300" data-category="Bible Heroes" data-clue="This prophet's ministry included raising a widow's son from the dead and a dramatic contest with prophets of Baal on Mount Carmel." data-answer="Who is Elijah?">$300</div>
+        <div class="question" data-value="300" data-category="New Testament" data-clue="This Jewish religious leader visited Jesus at night and later helped prepare his body for burial with Joseph of Arimathea." data-answer="Who is Nicodemus?">$300</div>
+        <div class="question" data-value="300" data-category="Bible Places" data-clue="This city is called Salem in Genesis when Abraham met Melchizedek, and later became Israel's capital under David." data-answer="What is Jerusalem?">$300</div>
+        <div class="question" data-value="300" data-category="Bible Stories" data-clue="This book of the Bible details the Babylonian exile and includes the story of three men in a fiery furnace." data-answer="What is Daniel?">$300</div>
+        <div class="question" data-value="300" data-category="Christian Traditions" data-clue="This ancient Christian statement begins with 'We believe in one God, the Father Almighty' and was formulated at councils in 325 and 381 AD." data-answer="What is the Nicene Creed?">$300</div>
+        
+        <div class="question daily-double" data-value="400" data-category="Bible Heroes" data-clue="This king of Babylon was humbled by God and lived like a wild animal for seven years before his reason returned." data-answer="Who is Nebuchadnezzar?" data-daily-double="true">$400<div class="daily-double-reveal">DAILY DOUBLE!</div></div>
+        <div class="question" data-value="400" data-category="New Testament" data-clue="This husband and wife team were tentmakers who instructed Apollos more accurately about the Way of God." data-answer="Who are Priscilla and Aquila?">$400</div>
+        <div class="question daily-double" data-value="400" data-category="Bible Places" data-clue="This hill outside Jerusalem was called the 'Place of the Skull' where Jesus was crucified." data-answer="What is Golgotha?" data-daily-double="true">$400<div class="daily-double-reveal">DAILY DOUBLE!</div></div>
+        <div class="question" data-value="400" data-category="Bible Stories" data-clue="This parable involves ten bridesmaids waiting for a bridegroom, with five unprepared when he finally arrives." data-answer="What is the Parable of the Ten Virgins?">$400</div>
+        <div class="question" data-value="400" data-category="Christian Traditions" data-clue="This celebration observed on the Sunday before Easter commemorates Jesus's triumphant entry into Jerusalem." data-answer="What is Palm Sunday?">$400</div>
+        
+        <div class="question" data-value="500" data-category="Bible Heroes" data-clue="This prophet of Judah purchased a field while Jerusalem was under siege, symbolizing future restoration." data-answer="Who is Jeremiah?">$500</div>
+        <div class="question" data-value="500" data-category="New Testament" data-clue="This man was raised from the dead after four days in the tomb and later had a dinner where many came to see him." data-answer="Who is Lazarus?">$500</div>
+        <div class="question" data-value="500" data-category="Bible Places" data-clue="This region beyond the Jordan where John baptized had the same name as where Israelites first entered the Promised Land." data-answer="What is Bethany beyond the Jordan?">$500</div>
+        <div class="question daily-double" data-value="500" data-category="Bible Stories" data-clue="This lament from 2 Samuel begins 'The beauty of Israel is slain upon thy high places' and mourns the deaths of Saul and Jonathan." data-answer="What is David's lament?" data-daily-double="true">$500<div class="daily-double-reveal">DAILY DOUBLE!</div></div>
+        <div class="question" data-value="500" data-category="Christian Traditions" data-clue="This day marks when Jesus ascended into heaven forty days after His resurrection." data-answer="What is Ascension Day?">$500</div>
+    </div>
+    
+    <div class="final-jeopardy">
+        <h2>FINAL JEOPARDY</h2>
+        <p>Category: Bible Wisdom</p>
+    </div>
+    
+    <div class="score-tracker">
+        <div class="team-score">
+            <h3>Team 1</h3>
+            <div class="score-input">
+                <input type="number" id="team1-score" value="0">
+                <button onclick="updateScore('team1-score', 'add')">+</button>
+                <button onclick="updateScore('team1-score', 'subtract')">-</button>
+            </div>
+        </div>
+        <div class="team-score">
+            <h3>Team 2</h3>
+            <div class="score-input">
+                <input type="number" id="team2-score" value="0">
+                <button onclick="updateScore('team2-score', 'add')">+</button>
+                <button onclick="updateScore('team2-score', 'subtract')">-</button>
+            </div>
+        </div>
+        <div class="team-score">
+            <h3>Team 3</h3>
+            <div class="score-input">
+                <input type="number" id="team3-score" value="0">
+                <button onclick="updateScore('team3-score', 'add')">+</button>
+                <button onclick="updateScore('team3-score', 'subtract')">-</button>
+            </div>
+        </div>
+    </div>
+    
+    <div class="undo-container" style="margin-top: 20px; text-align: center;">
+        <button id="undoButton" style="background-color: #ff4c4c; padding: 10px 20px; font-size: 18px; font-weight: bold;">Undo Last Action</button>
+    </div>
+    
+    <!-- Question Modal -->
+    <div class="modal" id="questionModal">
+        <div class="modal-content">
+            <div id="dailyDoubleHeader" style="display: none; color: #ffcc00; font-size: 36px; font-weight: bold; margin-bottom: 15px;">DAILY DOUBLE!</div>
+            <div class="clue" id="modalClue"></div>
+            <div class="answer" id="modalAnswer"></div>
+            <div id="wagerContainer" style="display: none; margin: 15px 0;">
+                <label for="wagerInput" style="font-size: 18px; margin-right: 10px;">Your Wager:</label>
+                <input type="number" id="wagerInput" min="5" max="1000" value="200" style="font-size: 18px; padding: 5px; width: 100px;">
+                <button id="submitWagerBtn" style="background-color: #ffcc00; color: #0000aa; border: none; padding: 5px 10px; font-size: 16px; margin-left: 10px; cursor: pointer;">Submit Wager</button>
+            </div>
+            <div class="btn-container">
+                <button id="showAnswerBtn">Show Answer</button>
+                <button id="closeModalBtn">Close</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Final Jeopardy Modal -->
+    <div class="modal" id="finalJeopardyModal">
+        <div class="modal-content">
+            <h2>FINAL JEOPARDY</h2>
+            <p>Category: Bible Wisdom</p>
+            <div class="clue">According to Hebrews 5:14, these people "have their powers of discernment trained by constant practice to distinguish good from evil."</div>
+            <div class="answer">What is "the mature" (or "Who are the mature")?</div>
+            <div class="btn-container">
+                <button id="showFinalAnswerBtn">Show Answer</button>
+                <button id="closeFinalModalBtn">Close</button>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        // Get elements
+        const questions = document.querySelectorAll('.question');
+        const questionModal = document.getElementById('questionModal');
+        const modalClue = document.getElementById('modalClue');
+        const modalAnswer = document.getElementById('modalAnswer');
+        const showAnswerBtn = document.getElementById('showAnswerBtn');
+        const closeModalBtn = document.getElementById('closeModalBtn');
+        const finalJeopardy = document.querySelector('.final-jeopardy');
+        const finalJeopardyModal = document.getElementById('finalJeopardyModal');
+        const showFinalAnswerBtn = document.getElementById('showFinalAnswerBtn');
+        const closeFinalModalBtn = document.getElementById('closeFinalModalBtn');
+        
+        // Get Daily Double elements
+        const dailyDoubleHeader = document.getElementById('dailyDoubleHeader');
+        const wagerContainer = document.getElementById('wagerContainer');
+        const wagerInput = document.getElementById('wagerInput');
+        const submitWagerBtn = document.getElementById('submitWagerBtn');
+        
+        let currentDailyDouble = null;
+        let currentDailyDoubleValue = 0;
+        
+        // Add event listeners to questions
+        questions.forEach(question => {
+            // Check if this is a Daily Double and add special handling
+            if (question.classList.contains('daily-double')) {
+                const dailyDoubleReveal = question.querySelector('.daily-double-reveal');
+                
+                question.addEventListener('click', function() {
+                    if (!this.classList.contains('answered')) {
+                        const value = parseInt(this.getAttribute('data-value'));
+                        const category = this.getAttribute('data-category');
+                        const clue = this.getAttribute('data-clue');
+                        const answer = this.getAttribute('data-answer');
+                        
+                        // Show the Daily Double animation
+                        dailyDoubleReveal.style.display = 'flex';
+                        
+                        // Save to history before marking as answered
+                        gameHistory.push({
+                            type: 'question',
+                            questionElement: this,
+                            isDailyDouble: true
+                        });
+                        
+                        // Mark as answered
+                        this.classList.add('answered');
+                        
+                        // Show the Daily Double modal after a brief delay
+                        setTimeout(() => {
+                            dailyDoubleReveal.style.display = 'none';
+                            
+                            // Setup Daily Double modal
+                            modalClue.textContent = clue;
+                            modalAnswer.textContent = answer;
+                            modalAnswer.style.display = 'none';
+                            
+                            // Show Daily Double specific elements
+                            dailyDoubleHeader.style.display = 'block';
+                            wagerContainer.style.display = 'block';
+                            showAnswerBtn.style.display = 'none';
+                            
+                            // Set the current Daily Double and its value
+                            currentDailyDouble = this;
+                            currentDailyDoubleValue = value;
+                            
+                            // Show the modal
+                            questionModal.style.display = 'flex';
+                        }, 1500);
+                    }
+                });
+            } else {
+                // Regular question handling
+                question.addEventListener('click', function() {
+                    if (!this.classList.contains('answered')) {
+                        const value = this.getAttribute('data-value');
+                        const category = this.getAttribute('data-category');
+                        const clue = this.getAttribute('data-clue');
+                        const answer = this.getAttribute('data-answer');
+                        
+                        // Reset Daily Double specific elements
+                        dailyDoubleHeader.style.display = 'none';
+                        wagerContainer.style.display = 'none';
+                        showAnswerBtn.style.display = 'block';
+                        
+                        modalClue.textContent = clue;
+                        modalAnswer.textContent = answer;
+                        modalAnswer.style.display = 'none';
+                        questionModal.style.display = 'flex';
+                        
+                        // Save to history before marking as answered
+                        gameHistory.push({
+                            type: 'question',
+                            questionElement: this
+                        });
+                        
+                        // Mark as answered
+                        this.classList.add('answered');
+                    }
+                });
+            }
+        });
+        
+        // Submit wager button handling
+        submitWagerBtn.addEventListener('click', function() {
+            // Get the wager value
+            const wager = parseInt(wagerInput.value);
+            
+            // Make sure it's a valid wager
+            if (isNaN(wager) || wager < 5) {
+                alert('Please enter a valid wager (minimum 5)');
+                return;
+            }
+            
+            // Hide wager elements and show answer button
+            wagerContainer.style.display = 'none';
+            showAnswerBtn.style.display = 'block';
+            
+            // Store the wager value for later use
+            currentDailyDoubleValue = wager;
+        });
+        
+        // Show answer button
+        showAnswerBtn.addEventListener('click', function() {
+            modalAnswer.style.display = 'block';
+        });
+        
+        // Close modal button
+        closeModalBtn.addEventListener('click', function() {
+            questionModal.style.display = 'none';
+        });
+        
+        // Final Jeopardy
+        finalJeopardy.addEventListener('click', function() {
+            finalJeopardyModal.style.display = 'flex';
+            document.querySelector('#finalJeopardyModal .answer').style.display = 'none';
+        });
+        
+        // Show Final Jeopardy answer
+        showFinalAnswerBtn.addEventListener('click', function() {
+            document.querySelector('#finalJeopardyModal .answer').style.display = 'block';
+        });
+        
+        // Close Final Jeopardy modal
+        closeFinalModalBtn.addEventListener('click', function() {
+            finalJeopardyModal.style.display = 'none';
+        });
+        
+        // Game history for undo functionality
+        const gameHistory = [];
+        
+        // Score tracking
+        function updateScore(teamId, action) {
+            const scoreInput = document.getElementById(teamId);
+            let currentScore = parseInt(scoreInput.value) || 0;
+            
+            // Get selected question value
+            const lastClickedQuestion = document.querySelector('.question.answered:not(.scored)');
+            let value = 0;
+            
+            if (lastClickedQuestion) {
+                // Check if it's a Daily Double
+                if (lastClickedQuestion.hasAttribute('data-daily-double') && currentDailyDoubleValue > 0) {
+                    value = currentDailyDoubleValue;
+                    currentDailyDoubleValue = 0; // Reset after use
+                } else {
+                    value = parseInt(lastClickedQuestion.getAttribute('data-value'));
+                }
+                
+                lastClickedQuestion.classList.add('scored');
+                
+                // Save to history for undo
+                gameHistory.push({
+                    type: 'score',
+                    teamId: teamId,
+                    questionElement: lastClickedQuestion,
+                    previousScore: currentScore,
+                    action: action,
+                    value: value
+                });
+            }
+            
+            if (action === 'add') {
+                scoreInput.value = currentScore + value;
+            } else if (action === 'subtract') {
+                scoreInput.value = currentScore - value;
+            }
+        }
+        
+        // Undo functionality
+        const undoButton = document.getElementById('undoButton');
+        undoButton.addEventListener('click', function() {
+            if (gameHistory.length === 0) {
+                alert('Nothing to undo!');
+                return;
+            }
+            
+            const lastAction = gameHistory.pop();
+            
+            if (lastAction.type === 'score') {
+                // Restore previous score
+                const scoreInput = document.getElementById(lastAction.teamId);
+                scoreInput.value = lastAction.previousScore;
+                
+                // Restore question status
+                if (lastAction.questionElement) {
+                    lastAction.questionElement.classList.remove('scored');
+                }
+            } else if (lastAction.type === 'question') {
+                // Restore question status
+                lastAction.questionElement.classList.remove('answered');
+            }
+        });
+    </script>
+</body>
+</html>
